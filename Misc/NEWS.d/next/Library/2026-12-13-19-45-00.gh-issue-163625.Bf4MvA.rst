@@ -1,0 +1,4 @@
+Fix :mod:`email` folding of a :mailheader:`Content-Type` or
+:mailheader:`Content-Disposition` header whose value is too long for one line
+and has a non-ASCII parameter: the MIME type was folded into :rfc:`2047`
+encoded words, which are not allowed there.

@@ -1854,6 +1854,27 @@ class TestFolding(TestHeaderBase):
                 h = self.make_header(name, value)
                 self.assertEqual(h.fold(policy=policy.default), folded)
 
+    def test_fold_overlong_mime_type_with_non_ascii_params(self):
+        # gh-163625: a non-ASCII parameter is written with RFC 2231, and
+        # the overlong value before it is not encoded as RFC 2047 words.
+        for name, value, folded in (
+            ('Content-Type',
+             'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;'
+                 ' name="r\xe9sum\xe9.xlsx"',
+             'Content-Type: application/vnd.openxmlformats-officedocument.'
+                 'spreadsheetml.sheet;\n'
+                 " name*=utf-8''r%C3%A9sum%C3%A9.xlsx\n",
+             ),
+            ('Content-Disposition',
+             'x-' + 'disposition.' * 7 + '; filename="r\xe9sum\xe9.xlsx"',
+             'Content-Disposition:\n x-' + 'disposition.' * 7 + ';\n'
+                 " filename*=utf-8''r%C3%A9sum%C3%A9.xlsx\n",
+             ),
+        ):
+            with self.subTest(name=name, value=value):
+                h = self.make_header(name, value)
+                self.assertEqual(h.fold(policy=policy.default), folded)
+
     def test_fold_overlong_words_using_RFC2047(self):
         h = self.make_header(
             'X-Report-Abuse',

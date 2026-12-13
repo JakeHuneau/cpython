@@ -2954,7 +2954,9 @@ def _refold_with_ew(parse_tree, lines, maxlen, encoding, *, policy):
                 charset = 'utf-8'
             want_encoding = True
 
-        if want_encoding and not wrap_as_ew_blocked:
+        # Inside a part that does not allow encoded words, only encode
+        # text that cannot be written as is.
+        if want_encoding and (not wrap_as_ew_blocked or charset != encoding):
             if any(
                     not x.as_ew_allowed for x in part
                     if hasattr(x, 'as_ew_allowed')
@@ -2979,7 +2981,11 @@ def _refold_with_ew(parse_tree, lines, maxlen, encoding, *, policy):
                 # to unpacking the subparts and wrapping them.
             if not hasattr(part, 'encode'):
                 # It's not a Terminal, do each piece individually.
-                parts = list(part) + parts
+                newparts = list(part)
+                if not part.as_ew_allowed:
+                    wrap_as_ew_blocked += 1
+                    newparts.append(end_ew_not_allowed)
+                parts = newparts + parts
                 want_encoding = False
                 continue
             elif part.as_ew_allowed:
