@@ -832,6 +832,32 @@ class TestCopy(unittest.TestCase):
         self.assertIsNot(x, y)
         self.assertIsNot(x[0], y[0])
 
+    def test_deepcopy_reflexive_args(self):
+        # gh-164104: the object is reachable from its constructor arguments.
+        class C(tuple):
+            pass
+        x = C([[]])
+        x[0].append(x)
+        x.foo = [x]
+        y = copy.deepcopy(x)
+        self.assertIsNot(y, x)
+        self.assertIs(type(y), C)
+        self.assertIsNot(y[0], x[0])
+        self.assertIs(y[0][0], y)
+        self.assertIsNot(y.foo, x.foo)
+        self.assertIs(y.foo[0], y)
+
+    def test_deepcopy_reflexive_frozenset(self):
+        class C:
+            pass
+        obj = C()
+        x = obj.foo = frozenset([obj])
+        y = copy.deepcopy(x)
+        self.assertIsNot(y, x)
+        [copied] = y
+        self.assertIsNot(copied, obj)
+        self.assertIs(copied.foo, y)
+
     def test_getstate_exc(self):
         class EvilState(object):
             def __getstate__(self):
@@ -968,6 +994,17 @@ class TestCopy(unittest.TestCase):
         self.assertEqual(g.m, g.b)
         self.assertIs(g.b.__self__, g)
         g.b()
+
+    def test_deepcopy_reflexive_bound_method(self):
+        class Foo:
+            def m(self):
+                pass
+        f = Foo()
+        f.b = f.m
+        b = copy.deepcopy(f.b)
+        self.assertIsNot(b, f.b)
+        self.assertIsNot(b.__self__, f)
+        self.assertIs(b.__self__.b, b)
 
     def test_deepcopy_memo_none_result(self):
         # Objects whose deepcopy result is None must still be memoized.

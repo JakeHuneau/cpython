@@ -1,0 +1,3 @@
+Fix :func:`copy.deepcopy` creating two copies of an object that is reachable
+from its own constructor arguments, such as a :func:`~collections.namedtuple`,
+a :class:`frozenset` or a bound method.
